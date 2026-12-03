@@ -2264,12 +2264,13 @@ class ViewerMode:
         if not text:
             return None
         import re
+        # Exclude top-bar "Device Id :061981" so it is never mistaken for Attendance ID
+        text = re.sub(r"device\s*id\s*[-:–—]*\s*[0-9a-zA-Z]+", "", text, flags=re.IGNORECASE)
         patterns = [
             r"att[a-z]*\s*id\s*[-:–—]+\s*([0-9a-zA-Z]+)",
             r"att[a-z]*\s*id\s*[:\s-]+\s*([0-9a-zA-Z]+)",
             r"attendance\s*id\s*[-:–—]*\s*([0-9a-zA-Z]+)",
-            r"attendanceid\s*[-:–—]*\s*([0-9a-zA-Z]+)",
-            r"id\s*[-:–—]+\s*([0-9a-zA-Z]+)"
+            r"attendanceid\s*[-:–—]*\s*([0-9a-zA-Z]+)"
         ]
         for pat in patterns:
             m = re.search(pat, text, re.IGNORECASE)
@@ -2356,8 +2357,20 @@ class ViewerMode:
             pos_y = max(0, (screen_h - card_h) // 2)
             dialog_win.geometry(f"{card_w}x{card_h}+{pos_x}+{pos_y}")
 
+            # Global Escape hotkey handle
+            esc_hotkey_ref = {"hook": None, "dismissed": False}
+
             # Dismiss handler
             def _dismiss(event=None):
+                if esc_hotkey_ref["dismissed"]:
+                    return
+                esc_hotkey_ref["dismissed"] = True
+                if esc_hotkey_ref["hook"] is not None:
+                    try:
+                        keyboard.remove_hotkey(esc_hotkey_ref["hook"])
+                    except Exception:
+                        pass
+                    esc_hotkey_ref["hook"] = None
                 blink_state["is_active"] = False
                 if blink_state["timer_id"]:
                     try:
@@ -2418,6 +2431,14 @@ class ViewerMode:
             for key in ("<Return>", "<KP_Enter>", "<Escape>", "<space>"):
                 dialog_win.bind(key, _dismiss)
                 content_frame.bind(key, _dismiss)
+
+            # Global Escape hotkey so overlay & alarm can be dismissed even when unfocused
+            try:
+                esc_hotkey_ref["hook"] = keyboard.add_hotkey(
+                    'esc', lambda: self.parent.after(0, _dismiss)
+                )
+            except Exception as e:
+                print(f"[MismatchAlert] Failed to register global Esc hotkey: {e}")
                 ok_btn.bind(key, _dismiss)
 
             dialog_win.lift()
