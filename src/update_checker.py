@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox
 import webbrowser
 
-CURRENT_VERSION = "2.0"
+CURRENT_VERSION = "2.2 TESTING"
 # We can use the same Firebase DB to host a simple version string
 VERSION_URL = "https://attendance-68878-default-rtdb.asia-southeast1.firebasedatabase.app/version_info.json"
 
