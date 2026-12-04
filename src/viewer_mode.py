@@ -2517,7 +2517,7 @@ class ViewerMode:
             # Refined keywords to prevent false positives from static main window or file lists
             ERROR_KEYWORDS = [
                 "error code", "error message", "error_:", "error:", 
-                "enor", "egor", "biometric data", "try again", "fluctuation", 
+                "biometric data", "try again", "fluctuation", 
                 "invalid", "exist", "mismatch", "internal server error", "आंतरिक सर्वर त्रुटि",
                 "deseriali", "deserialization", "deserialisation"
             ]
@@ -2606,7 +2606,13 @@ class ViewerMode:
                                 "deserialisation" in text
                             )
                             
-                            if "attendance type" in text:
+                            is_success_popup = any(
+                                kw in text for kw in (
+                                    "attendance type", "shift name", "general shift",
+                                    "uidai response code", "opening time", "closing time"
+                                )
+                            )
+                            if is_success_popup:
                                 detected_id = self.extract_attendance_id_from_ocr(text)
                                 if not detected_id:
                                     # Give 2 quick retries (over ~0.3s) to ensure the ID line is cleanly read
@@ -2926,7 +2932,13 @@ class ViewerMode:
                                 "deserialisation" in text
                             )
                             
-                            if "attendance type" in text:
+                            is_success_popup = any(
+                                kw in text for kw in (
+                                    "attendance type", "shift name", "general shift",
+                                    "uidai response code", "opening time", "closing time"
+                                )
+                            )
+                            if is_success_popup:
                                 detected_id = self.extract_attendance_id_from_ocr(text)
                                 if not detected_id:
                                     for _ in range(2):
