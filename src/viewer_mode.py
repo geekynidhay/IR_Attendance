@@ -2295,27 +2295,27 @@ class ViewerMode:
         # Exclude top-bar "Device Id :061981" so it is never mistaken for Attendance ID
         text = re.sub(r"device\s*id\s*[-:–—]*\s*[0-9a-zA-Z]+", "", text, flags=re.IGNORECASE)
         patterns = [
-            r"att[a-z]*\s*id\s*[-:–—]+\s*([0-9a-zA-Z]+)",
-            r"att[a-z]*\s*id\s*[:\s-]+\s*([0-9a-zA-Z]+)",
-            r"attendance\s*id\s*[-:–—]*\s*([0-9a-zA-Z]+)",
-            r"attendanceid\s*[-:–—]*\s*([0-9a-zA-Z]+)"
+            r"att[a-z]*\s*id\s*[-:–—]+\s*([0-9]+)",
+            r"att[a-z]*\s*id\s*[:\s-]+\s*([0-9]+)",
+            r"attendance\s*id\s*[-:–—]*\s*([0-9]+)",
+            r"attendanceid\s*[-:–—]*\s*([0-9]+)"
         ]
         for pat in patterns:
             m = re.search(pat, text, re.IGNORECASE)
             if m:
                 val = m.group(1).strip()
-                if val.lower() not in ("opening", "closing", "type", "open", "close"):
+                if val.isdigit():
                     return val
         clean = "".join(text.split())
         clean_patterns = [
-            r"att[a-z]*id[-:–—]+([0-9a-zA-Z]+)",
-            r"attendanceid[-:–—]*([0-9a-zA-Z]+)"
+            r"att[a-z]*id[-:–—]+([0-9]+)",
+            r"attendanceid[-:–—]*([0-9]+)"
         ]
         for pat in clean_patterns:
             m = re.search(pat, clean, re.IGNORECASE)
             if m:
                 val = m.group(1).strip()
-                if val.lower() not in ("opening", "closing", "type", "open", "close"):
+                if val.isdigit():
                     return val
         return None
 
