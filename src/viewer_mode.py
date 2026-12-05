@@ -2331,8 +2331,8 @@ class ViewerMode:
         if exp.isdigit() and det.isdigit():
             if int(exp) == int(det):
                 return True
-            # Handle OCR clipping leading digits (e.g. '67232430' read as '2430')
-            if len(det) >= 4 and exp.endswith(det):
+            # Handle OCR clipping leading or trailing digits (e.g. '67232430' -> '2430', '74021803' -> '740')
+            if len(det) >= 3 and (exp.endswith(det) or exp.startswith(det)):
                 return True
         return False
 
