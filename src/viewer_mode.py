@@ -2259,6 +2259,34 @@ class ViewerMode:
         pass
 
     @staticmethod
+    def _detect_attendance_type(text, already_marked=False):
+        """Reliably determine 'opening' or 'closing' from BAS popup OCR text."""
+        import re
+        low = (text or "").lower()
+        clean = "".join(low.split())
+
+        # 1. Explicit Attendance Type / Type label match (handles ':', ';', '.', '-', or missing separator)
+        for pat in (
+            r"att[a-z]*type[:;\-–—.\s]*([a-z0-9]+)",
+            r"type[:;\-–—.\s]*([a-z0-9]+)",
+        ):
+            m = re.search(pat, clean)
+            if m:
+                val = m.group(1)
+                if any(k in val for k in ("clos", "clas", "cios", "c1os", "close")):
+                    return "closing"
+                if any(k in val for k in ("open", "0pen", "opem")):
+                    return "opening"
+
+        # 2. Check if Closing Time has an actual timestamp (HH:MM)
+        if re.search(r"closing\s*time\s*[:;\-–—.\s]*\d{2}[-/]\d{2}[-/]\d{4}", low) or \
+           re.search(r"closing\s*time\s*[:;\-–—.\s]*\d{1,2}:\d{2}", low):
+            return "closing"
+
+        # 3. Fallback to current folder state (already green -> closing, otherwise opening)
+        return "closing" if already_marked else "opening"
+
+    @staticmethod
     def extract_attendance_id_from_ocr(text):
         """Extracts the attendance ID number from OCR text (e.g. 'Attendance ID - 1234')."""
         if not text:
@@ -2685,51 +2713,9 @@ class ViewerMode:
                         _evt_time = _dt.datetime.now().strftime("%H:%M:%S")
                         # Determine if opening or closing
                         already_marked = path_str in config.get('success_folders', [])
-                        clean_text = "".join(text.split())
-                        is_opening = False
-                        is_closing = False
-                        
-                        # Explicit keyword matching without spacing
-                        if "attendancetype:closing" in clean_text or "type:closing" in clean_text or "typeclosing" in clean_text:
-                            is_closing = True
-                        elif "attendancetype:opening" in clean_text or "type:opening" in clean_text or "typeopening" in clean_text:
-                            is_opening = True
-                            
-                        # If still not detected, check proximity (next 15 chars after label)
-                        if not is_opening and not is_closing:
-                            if "attendancetype" in clean_text:
-                                idx = clean_text.find("attendancetype")
-                                val_part = clean_text[idx + len("attendancetype"):idx + len("attendancetype") + 15]
-                                if "closing" in val_part or "close" in val_part:
-                                    is_closing = True
-                                elif "opening" in val_part or "open" in val_part:
-                                    is_opening = True
-                                    
-                        if not is_opening and not is_closing:
-                            if "type" in clean_text:
-                                idx = clean_text.find("type")
-                                val_part = clean_text[idx + len("type"):idx + len("type") + 15]
-                                if "closing" in val_part or "close" in val_part:
-                                    is_closing = True
-                                elif "opening" in val_part or "open" in val_part:
-                                    is_opening = True
-                                
-                        if not is_opening and not is_closing:
-                            has_close = "closing" in text or "close" in text
-                            has_open = "opening" in text or "open" in text
-                            if has_close and has_open:
-                                is_closing = True
-                            elif has_close:
-                                is_closing = True
-                            elif has_open:
-                                is_opening = True
-                            else:
-                                if already_marked:
-                                    is_closing = True
-                                else:
-                                    is_opening = True
-                                
-                        att_type = "opening" if is_opening else ("closing" if is_closing else None)
+                        att_type = self._detect_attendance_type(text, already_marked)
+                        is_opening = (att_type == "opening")
+                        is_closing = (att_type == "closing")
                         if is_opening:
                             self.parent.after(0, lambda p=path_str: self.mark_subfolder_success(p))
                         elif is_closing:
@@ -2990,51 +2976,9 @@ class ViewerMode:
                     import datetime as _dt2
                     _evt_time2 = _dt2.datetime.now().strftime("%H:%M:%S")
                     already_marked = path_str in config.get('success_folders', [])
-                    clean_text2 = "".join(text.split())
-                    is_opening = False
-                    is_closing = False
-                    
-                    # Explicit keyword matching without spacing
-                    if "attendancetype:closing" in clean_text2 or "type:closing" in clean_text2 or "typeclosing" in clean_text2:
-                        is_closing = True
-                    elif "attendancetype:opening" in clean_text2 or "type:opening" in clean_text2 or "typeopening" in clean_text2:
-                        is_opening = True
-                        
-                    # If still not detected, check proximity (next 15 chars after label)
-                    if not is_opening and not is_closing:
-                        if "attendancetype" in clean_text2:
-                            idx = clean_text2.find("attendancetype")
-                            val_part = clean_text2[idx + len("attendancetype"):idx + len("attendancetype") + 15]
-                            if "closing" in val_part or "close" in val_part:
-                                is_closing = True
-                            elif "opening" in val_part or "open" in val_part:
-                                is_opening = True
-                                
-                    if not is_opening and not is_closing:
-                        if "type" in clean_text2:
-                            idx = clean_text2.find("type")
-                            val_part = clean_text2[idx + len("type"):idx + len("type") + 15]
-                            if "closing" in val_part or "close" in val_part:
-                                is_closing = True
-                            elif "opening" in val_part or "open" in val_part:
-                                is_opening = True
-                            
-                    if not is_opening and not is_closing:
-                        has_close = "closing" in text or "close" in text
-                        has_open = "opening" in text or "open" in text
-                        if has_close and has_open:
-                            is_closing = True
-                        elif has_close:
-                            is_closing = True
-                        elif has_open:
-                            is_opening = True
-                        else:
-                            if already_marked:
-                                is_closing = True
-                            else:
-                                is_opening = True
-                                
-                    att_type2 = "opening" if is_opening else ("closing" if is_closing else None)
+                    att_type2 = self._detect_attendance_type(text, already_marked)
+                    is_opening = (att_type2 == "opening")
+                    is_closing = (att_type2 == "closing")
                     if is_opening:
                         self.parent.after(0, lambda p=path_str: self.mark_subfolder_success(p))
                     elif is_closing:
