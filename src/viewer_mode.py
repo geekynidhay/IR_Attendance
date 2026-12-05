@@ -2551,7 +2551,8 @@ class ViewerMode:
                 "error code", "error message", "error_:", "error:", 
                 "biometric data", "try again", "fluctuation", 
                 "invalid", "exist", "mismatch", "internal server error", "आंतरिक सर्वर त्रुटि",
-                "deseriali", "deserialization", "deserialisation"
+                "deseriali", "deserialization", "deserialisation",
+                "capture timed out", "timed out"
             ]
 
             # ──────────────────────────────────────────────────────────────────
@@ -2638,10 +2639,14 @@ class ViewerMode:
                                 "deserialisation" in text
                             )
                             
+                            if is_pid_xml_error or any(kw in text for kw in ERROR_KEYWORDS):
+                                found_error = True
+                                break
+
                             is_success_popup = any(
                                 kw in text for kw in (
                                     "attendance type", "shift name", "general shift",
-                                    "uidai response code", "opening time", "closing time"
+                                    "opening time", "closing time"
                                 )
                             )
                             if is_success_popup:
@@ -2922,10 +2927,14 @@ class ViewerMode:
                                 "deserialisation" in text
                             )
                             
+                            if is_pid_xml_error or any(kw in text for kw in ERROR_KEYWORDS):
+                                found_error = True
+                                break
+
                             is_success_popup = any(
                                 kw in text for kw in (
                                     "attendance type", "shift name", "general shift",
-                                    "uidai response code", "opening time", "closing time"
+                                    "opening time", "closing time"
                                 )
                             )
                             if is_success_popup:
