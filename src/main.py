@@ -249,6 +249,13 @@ class IRAttendanceApp:
         
         # Register global hotkey (Ctrl+Space) to bring window to focus
         self.window_manager.register_hotkey('ctrl+space')
+
+        # Start USB wired ADB watcher (auto-reverse + auto-launch IR Mirror on phone)
+        try:
+            import adb_usb_helper
+            adb_usb_helper.start_usb_mirror_watcher(port=5005, package_name="com.nidhay.irmirror")
+        except Exception as e:
+            print(f"[ADB-USB] Failed to start watcher: {e}")
         
         # Bind F key for remote focus
         self.root.bind_all('<f>', self._on_f_pressed)

@@ -67,10 +67,30 @@ function MirrorScreen({ ip, setIp }) {
   const imgContainerRef = useRef({ width: 1, height: 1 });
 
   useEffect(() => {
-    AsyncStorage.getItem('savedIP').then(v => { 
-      if (v && v !== 'Scanning...') setIp(v); 
-      else autoDiscover();
-    }).catch(() => autoDiscover());
+    const initConnection = async () => {
+      // 1. Try USB wired tunnel (adb reverse tcp:5005 tcp:5005) first
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 1200);
+        const res = await fetch('http://127.0.0.1:5005/status', { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (res.ok) {
+          setIp('127.0.0.1');
+          setConnected(true);
+          setTimeout(() => start('127.0.0.1'), 150);
+          return;
+        }
+      } catch (e) {
+        // Wired tunnel not active, fall back to saved/wireless IP
+      }
+
+      // 2. Fallback to saved IP or Firebase auto-discovery
+      AsyncStorage.getItem('savedIP').then(v => {
+        if (v && v !== 'Scanning...') setIp(v);
+        else autoDiscover();
+      }).catch(() => autoDiscover());
+    };
+    initConnection();
   }, []);
 
 
