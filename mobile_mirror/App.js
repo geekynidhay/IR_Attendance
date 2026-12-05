@@ -14,7 +14,7 @@ const IPHeader = ({ ip, setIp, connected, onToggle, focusMode, setFocusMode, aut
       <View style={s.ipInputContainer}>
         <TextInput
           style={s.ipInputText}
-          value={ip}
+          value={ip === '127.0.0.1' ? 'Connected via USB' : ip}
           onChangeText={setIp}
           placeholder="192.168.1.X"
           placeholderTextColor="#888"
@@ -93,6 +93,27 @@ function MirrorScreen({ ip, setIp }) {
     initConnection();
   }, []);
 
+
+  // Background USB wired probe: handles IR Mirror already open, cable replug, unlock, or Wi-Fi -> USB switch
+  useEffect(() => {
+    const usbProbe = setInterval(async () => {
+      if (ipRef.current === '127.0.0.1') return;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 1000);
+        const res = await fetch('http://127.0.0.1:5005/status', { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (res.ok) {
+          setIp('127.0.0.1');
+          setConnected(true);
+          setTimeout(() => start('127.0.0.1'), 150);
+        }
+      } catch (e) {
+        // USB tunnel not available yet
+      }
+    }, 2500);
+    return () => clearInterval(usbProbe);
+  }, []);
 
   // --- Auto-Discovery Logic via Firebase ---
   const autoDiscover = useCallback(async () => {
