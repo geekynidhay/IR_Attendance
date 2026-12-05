@@ -2295,15 +2295,15 @@ class ViewerMode:
         # Exclude top-bar "Device Id :061981" so it is never mistaken for Attendance ID
         text = re.sub(r"device\s*id\s*[-:–—]*\s*[0-9a-zA-Z]+", "", text, flags=re.IGNORECASE)
         patterns = [
-            r"att[a-z]*\s*id\s*[-:–—]+\s*([0-9]+)",
-            r"att[a-z]*\s*id\s*[:\s-]+\s*([0-9]+)",
-            r"attendance\s*id\s*[-:–—]*\s*([0-9]+)",
-            r"attendanceid\s*[-:–—]*\s*([0-9]+)"
+            r"att[a-z]*\s*id\s*[-:–—]+\s*([0-9][0-9 ]*)",
+            r"att[a-z]*\s*id\s*[:\s-]+\s*([0-9][0-9 ]*)",
+            r"attendance\s*id\s*[-:–—]*\s*([0-9][0-9 ]*)",
+            r"attendanceid\s*[-:–—]*\s*([0-9][0-9 ]*)"
         ]
         for pat in patterns:
             m = re.search(pat, text, re.IGNORECASE)
             if m:
-                val = m.group(1).strip()
+                val = "".join(m.group(1).split())
                 if val.isdigit():
                     return val
         clean = "".join(text.split())
@@ -2329,7 +2329,11 @@ class ViewerMode:
         if exp == det:
             return True
         if exp.isdigit() and det.isdigit():
-            return int(exp) == int(det)
+            if int(exp) == int(det):
+                return True
+            # Handle OCR clipping leading digits (e.g. '67232430' read as '2430')
+            if len(det) >= 4 and exp.endswith(det):
+                return True
         return False
 
     def show_mismatch_alert(self, expected_id, detected_id=None):
