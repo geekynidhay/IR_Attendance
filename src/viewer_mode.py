@@ -2304,7 +2304,7 @@ class ViewerMode:
             m = re.search(pat, text, re.IGNORECASE)
             if m:
                 val = "".join(m.group(1).split())
-                if val.isdigit():
+                if val.isdigit() and len(val) >= 3:
                     return val
         clean = "".join(text.split())
         clean_patterns = [
@@ -2315,7 +2315,7 @@ class ViewerMode:
             m = re.search(pat, clean, re.IGNORECASE)
             if m:
                 val = m.group(1).strip()
-                if val.isdigit():
+                if val.isdigit() and len(val) >= 3:
                     return val
         return None
 
